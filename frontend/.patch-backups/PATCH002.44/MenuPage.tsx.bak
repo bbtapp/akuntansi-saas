@@ -1,0 +1,1206 @@
+import { useEffect, useRef, useState } from "react"
+
+import type { Menu } from "../domain/Menu"
+
+import { MenuStore } from "../store"
+
+const store = new MenuStore()
+
+const emptyMenu: Menu = {
+  id: "",
+  title: "",
+  path: "",
+  icon: "",
+  parentId: null,
+  order: 0,
+  enabled: true,
+}
+
+export function MenuPage() {
+
+  const [state, setState] =
+    useState(store.getState())
+
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  const [form, setForm] =
+    useState<Menu>(emptyMenu)
+
+  const [toast, setToast] =
+    useState<{
+      type: "success" | "error"
+      message: string
+    } | null>(null)
+
+  const [lastDeleted, setLastDeleted] = useState<Menu | null>(null)
+
+const [editingId, setEditingId] =
+    useState<string | null>(null)
+
+
+  const [search, setSearch] =
+    useState("")
+
+  const [page, setPage] =
+    useState(1)
+
+  const [sortField, setSortField] =
+    useState<"id" | "title" | "path">("title")
+
+  const [sortDirection, setSortDirection] =
+    useState<"asc" | "desc">("asc")
+
+  , setPageSize] =
+    useState(10)
+
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "enabled" | "disabled">(
+      "all",
+    )
+
+  const [saving, setSaving] =
+    useState(false)
+
+  async function reload() {
+    await store.load()
+    setState(store.getState())
+  }
+
+  useEffect(() => {
+    void reload()
+
+    inputRef.current?.focus()
+
+  }, [])
+
+
+  
+
+  
+
+  function sortBy(
+    field: "id" | "title" | "path",
+  ) {
+
+    if (sortField === field) {
+
+      setSortDirection(
+        sortDirection === "asc"
+          ? "desc"
+          : "asc",
+      )
+
+    } else {
+
+      setSortField(field)
+
+      setSortDirection("asc")
+
+    }
+
+  }
+
+const totalPages =
+    Math.max(
+      1,
+      Math.ceil(
+        filteredMenus.length /
+        pageSize,
+      ),
+    )
+
+  const pagedMenus =
+    filteredMenus.slice(
+      (page - 1) * pageSize,
+      page * pageSize,
+    )
+
+const filteredMenus =
+    state.menus.filter(menu => {
+
+      const keyword =
+        search.toLowerCase()
+
+      
+
+  useEffect(() => {
+
+    function onKeyDown(
+      event: KeyboardEvent,
+    ) {
+
+      if (
+        event.ctrlKey &&
+        event.key === "s"
+      ) {
+
+        event.preventDefault()
+
+        void submit()
+
+      }
+
+      if (
+        event.key === "Escape" &&
+        editingId
+      ) {
+
+        cancel()
+
+      }
+
+    }
+
+    window.addEventListener(
+      "keydown",
+      onKeyDown,
+    )
+
+    
+
+async function undoDelete() {
+
+  if (!lastDeleted) return
+
+  await store.create(lastDeleted)
+
+  setLastDeleted(null)
+
+  await reload()
+
+}
+
+async function duplicate(menu: Menu) {
+
+  setEditingId(null)
+
+  setForm({
+    ...menu,
+    id: `${menu.id}-copy`,
+    title: `${menu.title} Copy`,
+  })
+
+}
+
+async function copyPath(pathValue: string) {
+
+  await navigator.clipboard.writeText(pathValue)
+
+}
+
+
+return () =>
+      window.removeEventListener(
+        "keydown",
+        onKeyDown,
+      )
+
+  }, [
+    editingId,
+    form,
+    saving,
+  ])
+
+
+return (
+
+        (
+          menu.id.toLowerCase().includes(keyword) ||
+          menu.title.toLowerCase().includes(keyword) ||
+          menu.path.toLowerCase().includes(keyword)
+        ) &&
+        (
+          statusFilter === "all" ||
+          (statusFilter === "enabled" && menu.enabled) ||
+          (statusFilter === "disabled" && !menu.enabled)
+        )
+
+      )
+
+    })
+
+
+    .sort((a, b) => {
+
+      const av = a[sortField]
+      const bv = b[sortField]
+
+      return sortDirection === "asc"
+        ? String(av).localeCompare(String(bv))
+        : String(bv).localeCompare(String(av))
+
+    })
+
+  
+
+function showToast(
+  type: "success" | "error",
+  message: string,
+) {
+
+  setToast({
+    type,
+    message,
+  })
+
+  window.setTimeout(
+    () => setToast(null),
+    3000,
+  )
+
+}
+
+async function submit() {
+
+    if (saving) {
+      return
+    }
+
+    const payload = {
+      ...form,
+      id: form.id.trim(),
+      title: form.title.trim(),
+      path: form.path.trim(),
+    }
+
+    if (
+      form.id.trim() == "" ||
+      form.title.trim() == "" ||
+      form.path.trim() == ""
+    ) {
+      return
+    }
+
+    if (!form.path.startsWith("/")) {
+      setForm({
+        ...form,
+        path: `/${form.path}`,
+      })
+      return
+    }
+
+    try {
+
+      setSaving(true)
+
+      const action =
+        editingId !== null
+          ? store.update(form)
+          : store.create(form)
+
+      await action
+
+      setEditingId(null)
+
+      setForm(emptyMenu)
+
+      await reload()
+
+      showToast(
+        "success",
+        "Menu deleted.",
+      )
+
+    showToast(
+      "success",
+      editingId
+        ? "Menu updated."
+        : "Menu created.",
+    )
+
+    } catch (error) {
+
+      console.error(error)
+
+      showToast(
+        "error",
+        "Operation failed.",
+      )
+
+    } finally {
+
+      setSaving(false)
+
+    }
+
+  }
+
+  
+
+
+  function edit(menu: Menu) {
+
+    setEditingId(menu.id)
+
+    setForm(menu)
+
+  }
+
+function cancel() {
+
+  setEditingId(null)
+
+  setForm(emptyMenu)
+
+}
+
+async function remove(id: string) {
+
+    const menu =
+      state.menus.find(
+        item => item.id === id,
+      ) ?? null
+
+    if (menu) {
+      setLastDeleted(menu)
+    }
+
+    if (
+      !window.confirm(
+        "Delete this menu?"
+      )
+    ) {
+      return
+    }
+
+    try {
+
+      await store.delete(id)
+
+      if (editingId === id) {
+
+        setEditingId(null)
+
+        setForm(emptyMenu)
+
+      }
+
+      await reload()
+
+    } catch (error) {
+
+      console.error(error)
+
+    }
+
+  }
+
+return (
+
+    <section className="mx-auto max-w-7xl space-y-6">
+
+      {toast && (
+
+        <div
+          className={
+            "fixed right-6 top-6 z-50 rounded px-4 py-3 text-white shadow-lg " +
+            (
+              toast.type === "success"
+                ? "bg-green-600"
+                : "bg-red-600"
+            )
+          }
+        >
+          {toast.message}
+        </div>
+
+      )}
+
+
+
+      <header className="flex items-center justify-between">
+
+        <div>
+
+          <h1 className="text-3xl font-bold">
+            Master Menu
+          </h1>
+
+          <p className="text-sm text-muted-foreground">
+            Total Menu: {filteredMenus.length}
+          </p>
+
+        </div>
+
+
+      </header>
+
+      <div className="rounded border p-4 space-y-3">
+
+        <input
+          ref={inputRef}
+          className="border p-2 w-full"
+          placeholder="ID"
+          value={form.id}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              id:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="Title"
+          value={form.title}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              title:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="/path"
+          value={form.path}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              path:e.target.value,
+            })
+          }
+        />
+
+        <button
+          className="border px-4 py-2"
+          disabled={saving}
+          onClick={()=>{
+            void submit()
+          }}
+        >
+          {saving
+            ? "Saving..."
+            : editingId === null
+              ? "Save"
+              : "Update"}
+        </button>
+
+        {editingId !== null && (
+          <button
+            className="ml-2 border px-4 py-2"
+            onClick={() => {
+              setEditingId(null)
+              setForm(emptyMenu)
+            }}
+          >
+            Cancel
+          </button>
+        )}
+
+      </div>
+
+      
+      <div className="flex items-center justify-between">
+
+        <input
+          className="border rounded px-3 py-2 w-72"
+          placeholder="Search menu..."
+          value={search}
+          onChange={(e)=>setSearch(e.target.value)}
+        />
+
+        <span className="text-sm text-muted-foreground">
+          Total: {filteredMenus.length}
+        </span>
+
+      </div>
+
+
+
+      <div className="mb-4 flex items-center gap-3">
+
+        <select
+          className="rounded border px-3 py-2"
+          value={statusFilter}
+          onChange={(e)=>
+            setStatusFilter(
+              e.target.value as
+                "all" |
+                "enabled" |
+                "disabled",
+            )
+          }
+        >
+          <option value="all">All</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+
+        <span className="text-sm text-muted-foreground">
+          {filteredMenus.length} menu
+        </span>
+
+      </div>
+
+
+
+      {state.loading && (
+
+        <div className="rounded border bg-muted/20 p-3 text-sm text-muted-foreground">
+
+          Loading menus...
+
+        </div>
+
+      )}
+
+
+<div className="overflow-hidden rounded-lg border shadow-sm">
+
+  <div className="max-h-[600px] overflow-auto">
+
+    <table className="w-full min-w-[900px] border-collapse">
+
+
+        <thead className="bg-muted/40" className="sticky top-0 z-10 bg-background">
+
+          <tr>
+
+            <th className="px-4 py-3 text-left">#</th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("id")}
+            >
+              ID {sortField==="id"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("title")}
+            >
+              Title {sortField==="title"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("path")}
+            >
+              Path {sortField==="path"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-center">Status</th>
+
+            <th className="px-4 py-3 text-center">Action</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody className="divide-y divide-border">
+
+          
+          {filteredMenus.length === 0 ? (
+
+            <tr>
+
+              <td
+                colSpan={4}
+                className="p-8 text-center text-muted-foreground"
+              >
+                No menu found.
+              </td>
+
+            </tr>
+
+          ) : (
+
+{pagedMenus.map((menu, index)=>(
+
+            <tr className="even:bg-muted/20 hover:bg-muted/40 transition-colors" key={menu.id}>
+
+              <td className="px-4 py-3">{index + 1}</div></td>
+              <td className="px-4 py-3">{menu.id}</td>
+
+              <td className="px-4 py-3">{menu.title}</td>
+
+              <td className="px-4 py-3">{menu.path}</td>
+              <td className="px-4 py-3 text-center">
+                <span className={menu.enabled ? "rounded bg-green-100 px-2 py-1 text-xs text-green-700" : "rounded bg-gray-200 px-2 py-1 text-xs text-gray-600"}>
+                  {menu.enabled ? "Enabled" : "Disabled"}
+                </span>
+              </td>
+
+              <td className="px-4 py-3"><div className="flex justify-center gap-2">
+
+                <button
+                  className="border rounded px-2 py-1 mr-2"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    edit(menu)
+                  }}
+                >
+                  Edit
+                </button>
+
+                <button
+                  className="border rounded px-2 py-1"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    void remove(menu.id)
+                  }}
+                >
+                  Delete
+                </button>
+
+              </td>
+
+            </tr>
+
+          ))
+
+          )}
+
+        </tbody>
+
+      
+
+</table>
+
+  <div className="flex items-center justify-between border-t px-4 py-3">
+
+    <div className="flex items-center gap-2">
+
+      <span className="text-sm">
+        Rows per page
+      </span>
+
+      <select
+        className="rounded border px-2 py-1"
+        value={pageSize}
+        onChange={(e)=>{
+          setPageSize(Number(e.target.value))
+          setPage(1)
+        }}
+      >
+        <option>10</option>
+        <option>20</option>
+        <option>50</option>
+      </select>
+
+    </div>
+
+    <div className="flex items-center gap-3">
+
+      <button
+        className="rounded border px-3 py-1"
+        disabled={page===1}
+        onClick={()=>setPage(p=>Math.max(1,p-1))}
+      >
+        Prev
+      </button>
+
+      <span className="text-sm">
+        {page} / {totalPages}
+      </span>
+
+      <button
+        className="rounded border px-3 py-1"
+        disabled={page===totalPages}
+        onClick={()=>setPage(p=>Math.min(totalPages,p+1))}
+      >
+        Next
+      </button>
+
+    </div>
+
+  </div>
+
+
+  </div>
+
+</div>
+
+    </section>
+
+  )
+
+}
+const [pageSize, setPageSize] =
+    useState(10)
+
+  const [statusFilter, setStatusFilter] =
+    useState<"all" | "enabled" | "disabled">(
+      "all",
+    )
+
+  const [saving, setSaving] =
+    useState(false)
+
+  async function reload() {
+    await store.load()
+    setState(store.getState())
+  }
+
+  useEffect(() => {
+    void reload()
+  }, [])
+
+
+  
+
+  const totalPages =
+    Math.max(
+      1,
+      Math.ceil(
+        filteredMenus.length /
+        pageSize,
+      ),
+    )
+
+  const pagedMenus =
+    filteredMenus.slice(
+      (page - 1) * pageSize,
+      page * pageSize,
+    )
+
+const filteredMenus =
+    state.menus.filter(menu => {
+
+      const keyword =
+        search.toLowerCase()
+
+      return (
+
+        (
+          menu.id.toLowerCase().includes(keyword) ||
+          menu.title.toLowerCase().includes(keyword) ||
+          menu.path.toLowerCase().includes(keyword)
+        ) &&
+        (
+          statusFilter === "all" ||
+          (statusFilter === "enabled" && menu.enabled) ||
+          (statusFilter === "disabled" && !menu.enabled)
+        )
+
+      )
+
+    })
+
+  async function submit() {
+
+    if (
+      form.id.trim() == "" ||
+      form.title.trim() == "" ||
+      form.path.trim() == ""
+    ) {
+      return
+    }
+
+    if (!form.path.startsWith("/")) {
+      setForm({
+        ...form,
+        path: `/${form.path}`,
+      })
+      return
+    }
+
+    try {
+
+      setSaving(true)
+
+      const action =
+        editingId !== null
+          ? store.update(form)
+          : store.create(form)
+
+      await action
+
+      setEditingId(null)
+
+      setForm(emptyMenu)
+
+      await reload()
+
+    } catch (error) {
+
+      console.error(error)
+
+    } finally {
+
+      setSaving(false)
+
+    }
+
+  }
+
+  
+
+
+  function edit(menu: Menu) {
+
+    setEditingId(menu.id)
+
+    setForm(menu)
+
+  }
+
+function cancel() {
+
+  setEditingId(null)
+
+  setForm(emptyMenu)
+
+}
+
+async function remove(id: string) {
+
+    if (
+      !window.confirm(
+        "Delete this menu?"
+      )
+    ) {
+      return
+    }
+
+    try {
+
+      await store.delete(id)
+
+      if (editingId === id) {
+
+        setEditingId(null)
+
+        setForm(emptyMenu)
+
+      }
+
+      await reload()
+
+    } catch (error) {
+
+      console.error(error)
+
+    }
+
+  }
+
+return (
+
+    <section className="mx-auto max-w-7xl space-y-6">
+
+      <header className="flex items-center justify-between">
+
+        <div>
+
+          <h1 className="text-3xl font-bold">
+            Master Menu
+          </h1>
+
+          <p className="text-sm text-muted-foreground">
+            Total Menu: {filteredMenus.length}
+          </p>
+
+        </div>
+
+
+      </header>
+
+      <div className="rounded border p-4 space-y-3">
+
+        <input
+          className="border p-2 w-full"
+          placeholder="ID"
+          value={form.id}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              id:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="Title"
+          value={form.title}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              title:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="/path"
+          value={form.path}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              path:e.target.value,
+            })
+          }
+        />
+
+        <button
+          className="border px-4 py-2"
+          disabled={saving}
+          onClick={()=>{
+            void submit()
+          }}
+        >
+          {saving
+            ? "Saving..."
+            : editingId === null
+              ? "Save"
+              : "Update"}
+        </button>
+
+        {editingId !== null && (
+          <button
+            className="ml-2 border px-4 py-2"
+            onClick={() => {
+              setEditingId(null)
+              setForm(emptyMenu)
+            }}
+          >
+            Cancel
+          </button>
+        )}
+
+      </div>
+
+      
+      <div className="flex items-center justify-between">
+
+        <input
+          className="border rounded px-3 py-2 w-72"
+          placeholder="Search menu..."
+          value={search}
+          onChange={(e)=>setSearch(e.target.value)}
+        />
+
+        <span className="text-sm text-muted-foreground">
+          Total: {filteredMenus.length}
+        </span>
+
+      </div>
+
+
+
+      <div className="mb-4 flex items-center gap-3">
+
+        <select
+          className="rounded border px-3 py-2"
+          value={statusFilter}
+          onChange={(e)=>
+            setStatusFilter(
+              e.target.value as
+                "all" |
+                "enabled" |
+                "disabled",
+            )
+          }
+        >
+          <option value="all">All</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+        </select>
+
+        <span className="text-sm text-muted-foreground">
+          {filteredMenus.length} menu
+        </span>
+
+      </div>
+
+
+
+      {state.loading && (
+
+        <div className="rounded border bg-muted/20 p-3 text-sm text-muted-foreground">
+
+          Loading menus...
+
+        </div>
+
+      )}
+
+
+<div className="overflow-hidden rounded-lg border shadow-sm">
+
+  <div className="max-h-[600px] overflow-auto">
+
+    <table className="w-full min-w-[900px] border-collapse">
+
+
+        <thead className="bg-muted/40" className="sticky top-0 z-10 bg-background">
+
+          <tr>
+
+            <th className="px-4 py-3 text-left">#</th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("id")}
+            >
+              ID {sortField==="id"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("title")}
+            >
+              Title {sortField==="title"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-left"><button
+              className="font-medium"
+              onClick={()=>sortBy("path")}
+            >
+              Path {sortField==="path"?(sortDirection==="asc"?"▲":"▼"):""}
+            </button></th>
+
+            <th className="px-4 py-3 text-center">Status</th>
+
+            <th className="px-4 py-3 text-center">Action</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody className="divide-y divide-border">
+
+          
+          {filteredMenus.length === 0 ? (
+
+            <tr>
+
+              <td
+                colSpan={4}
+                className="p-8 text-center text-muted-foreground"
+              >
+                No menu found.
+              </td>
+
+            </tr>
+
+          ) : (
+
+{pagedMenus.map((menu, index)=>(
+
+            <tr className="even:bg-muted/20 hover:bg-muted/40 transition-colors" key={menu.id}>
+
+              <td className="px-4 py-3">{index + 1}</div></td>
+              <td className="px-4 py-3">{menu.id}</td>
+
+              <td className="px-4 py-3">{menu.title}</td>
+
+              <td className="px-4 py-3">{menu.path}</td>
+              <td className="px-4 py-3 text-center">
+                <span className={menu.enabled ? "rounded bg-green-100 px-2 py-1 text-xs text-green-700" : "rounded bg-gray-200 px-2 py-1 text-xs text-gray-600"}>
+                  {menu.enabled ? "Enabled" : "Disabled"}
+                </span>
+              </td>
+
+              <td className="px-4 py-3"><div className="flex justify-center gap-2">
+
+                <button
+                  className="border rounded px-2 py-1 mr-2"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    edit(menu)
+                  }}
+                >
+                  Edit
+                </button>
+
+                <button
+                  className="border rounded px-2 py-1"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    void remove(menu.id)
+                  }}
+                >
+                  Delete
+                </button>
+
+              </td>
+
+            </tr>
+
+          ))
+
+          )}
+
+        </tbody>
+
+      
+
+</table>
+
+  <div className="flex items-center justify-between border-t px-4 py-3">
+
+    <div className="flex items-center gap-2">
+
+      <span className="text-sm">
+        Rows per page
+      </span>
+
+      <select
+        className="rounded border px-2 py-1"
+        value={pageSize}
+        onChange={(e)=>{
+          setPageSize(Number(e.target.value))
+          setPage(1)
+        }}
+      >
+        <option>10</option>
+        <option>20</option>
+        <option>50</option>
+      </select>
+
+    </div>
+
+    <div className="flex items-center gap-3">
+
+      <button
+        className="rounded border px-3 py-1"
+        disabled={page===1}
+        onClick={()=>setPage(p=>Math.max(1,p-1))}
+      >
+        Prev
+      </button>
+
+      <span className="text-sm">
+        {page} / {totalPages}
+      </span>
+
+      <button
+        className="rounded border px-3 py-1"
+        disabled={page===totalPages}
+        onClick={()=>setPage(p=>Math.min(totalPages,p+1))}
+      >
+        Next
+      </button>
+
+    </div>
+
+  </div>
+
+
+  </div>
+
+</div>
+
+    </section>
+
+  )
+
+}

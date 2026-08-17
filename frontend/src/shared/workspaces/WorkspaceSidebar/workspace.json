@@ -1,0 +1,7 @@
+{
+    "id":"workspaceSidebar",
+    "name":"WorkspaceSidebar",
+    "description":"WorkspaceSidebar Workspace",
+    "enabled":true,
+    "default":false
+}

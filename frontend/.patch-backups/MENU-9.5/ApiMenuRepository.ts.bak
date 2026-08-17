@@ -1,0 +1,99 @@
+import type { Menu } from "../domain/Menu"
+import type { MenuRepository } from "./MenuRepository"
+
+type ApiPayload<T> = {
+  data?: T
+  message?: string
+}
+
+function getApiBaseUrl(): string {
+  const value = import.meta.env.VITE_API_URL as string | undefined
+
+  return (value ?? "").replace(/\/$/, "")
+}
+
+function buildUrl(path: string): string {
+  return `${getApiBaseUrl()}${path}`
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(buildUrl(path), {
+    ...options,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(options.headers ?? {}),
+    },
+  })
+
+  const text = await response.text()
+
+  let payload: unknown = null
+
+  if (text) {
+    try {
+      payload = JSON.parse(text)
+    } catch {
+      throw new Error(
+        `Menu API returned invalid JSON (${response.status})`,
+      )
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload
+        ? String(
+            (payload as { message?: unknown }).message ?? "",
+          )
+        : ""
+
+    throw new Error(
+      message ||
+        `Menu API error: ${response.status} ${response.statusText}`,
+    )
+  }
+
+  if (
+    typeof payload === "object" &&
+    payload !== null &&
+    "data" in payload
+  ) {
+    return (
+      payload as ApiPayload<T>
+    ).data as T
+  }
+
+  return payload as T
+}
+
+export class ApiMenuRepository implements MenuRepository {
+  async list(): Promise<Menu[]> {
+    return request<Menu[]>("/api/menus")
+  }
+
+  async create(menu: Menu): Promise<void> {
+    await request<Menu>("/api/menus", {
+      method: "POST",
+      body: JSON.stringify(menu),
+    })
+  }
+
+  async update(menu: Menu): Promise<void> {
+    await request<Menu>(`/api/menus/${menu.id}`, {
+      method: "PUT",
+      body: JSON.stringify(menu),
+    })
+  }
+
+  async delete(id: string): Promise<void> {
+    await request<void>(`/api/menus/${id}`, {
+      method: "DELETE",
+    })
+  }
+}

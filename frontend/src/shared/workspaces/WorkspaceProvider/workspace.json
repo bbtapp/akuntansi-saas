@@ -1,0 +1,7 @@
+{
+    "id":"workspaceProvider",
+    "name":"WorkspaceProvider",
+    "description":"WorkspaceProvider Workspace",
+    "enabled":true,
+    "default":false
+}

@@ -1,0 +1,587 @@
+
+==================================================
+FILE: src/widgets/workspace-switcher/workspace-switcher.tsx
+==================================================
+const workspaces = [
+  "PT BTA APP",
+  "PT MAJU JAYA",
+  "CV MAKMUR",
+]
+
+export function WorkspaceSwitcher() {
+  return (
+    <div className="flex flex-col">
+      <span className="text-xs text-muted-foreground">
+        Workspace
+      </span>
+
+      <select className="rounded-md border bg-background px-2 py-1 text-sm font-medium">
+        {workspaces.map((workspace) => (
+          <option
+            key={workspace}
+            value={workspace}
+          >
+            {workspace}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+==================================================
+FILE: src/widgets/workbench/WorkbenchHost.tsx
+==================================================
+import { HeaderHost } from "../header"
+import { SidebarHost } from "../sidebar"
+import { WorkspaceHost } from "../workspace"
+import { StatusBarHost } from "../statusbar"
+
+export function WorkbenchHost() {
+  return (
+    <div className="flex h-screen flex-col bg-gray-100">
+
+      <HeaderHost />
+
+      <div className="flex flex-1 overflow-hidden">
+
+        <SidebarHost />
+
+        <WorkspaceHost />
+
+      </div>
+
+      <StatusBarHost />
+
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workbench/index.ts
+==================================================
+export * from "./WorkbenchHost"
+
+==================================================
+FILE: src/widgets/statusbar/StatusBarHost.tsx
+==================================================
+export function StatusBarHost() {
+  return (
+    <footer className="flex h-9 items-center justify-between border-t bg-white px-6 text-xs">
+
+      <span>
+        Workspace : Default
+      </span>
+
+      <span>
+        Ready
+      </span>
+
+      <span>
+        Light Theme
+      </span>
+
+      <span>
+        v0.1.0
+      </span>
+
+    </footer>
+  )
+}
+
+==================================================
+FILE: src/widgets/statusbar/index.ts
+==================================================
+export * from "./StatusBarHost"
+
+==================================================
+FILE: src/widgets/sidebar/sidebar.tsx
+==================================================
+import { Link, useRouterState } from "@tanstack/react-router"
+import { useNavigation } from "@/shared/hooks/use-navigation"
+import { icons } from "@/shared/lib/icon"
+
+export function Sidebar() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  })
+
+  const navigation = useNavigation()
+
+  // Pastikan selalu berupa array
+  const modules = useNavigation()
+
+  return (
+    <aside className="flex h-full w-64 flex-col border-r bg-white">
+      <div className="border-b p-6">
+        <h1 className="text-xl font-bold">
+          🧾 Akunting SaaS
+        </h1>
+
+        <p className="text-sm text-gray-500">
+          ERP Platform
+        </p>
+      </div>
+
+      <nav className="flex-1 p-4">
+       <ul className="space-y-4">
+  {modules.map((module) => {
+    const ModuleIcon = module.icon
+      ? icons[module.icon as keyof typeof icons]
+      : null
+
+    return (
+      <li key={module.id}>
+        <div className="mb-2 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          {ModuleIcon && <ModuleIcon size={14} />}
+          <span>{module.title}</span>
+        </div>
+
+        <ul className="space-y-1">
+          {module.menus.map((menu) => {
+            const MenuIcon = menu.icon
+              ? icons[menu.icon as keyof typeof icons]
+              : null
+
+            const active = pathname === menu.path
+
+            return (
+              <li key={menu.id}>
+                <Link
+                  to={menu.path}
+                  className={`flex items-center gap-3 rounded-lg px-4 py-2 transition-colors ${
+                    active
+                      ? "bg-blue-50 font-semibold text-blue-600"
+                      : "text-slate-700 hover:bg-slate-100"
+                  }`}
+                >
+                  {MenuIcon && <MenuIcon size={18} />}
+                  <span>{menu.title}</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </li>
+    )
+  })}
+</ul>
+      </nav>
+    </aside>
+  )
+}
+==================================================
+FILE: src/widgets/sidebar/SidebarHost.tsx
+==================================================
+const menus = [
+  "Dashboard",
+  "Inventory",
+  "Sales",
+  "Purchase",
+  "CRM",
+  "Accounting",
+  "Finance",
+  "Human Resource",
+  "Warehouse",
+  "Manufacturing",
+  "Reporting",
+  "Settings",
+]
+
+export function SidebarHost() {
+  return (
+    <aside className="w-64 border-r bg-white">
+      <nav className="space-y-1 p-4">
+
+        {menus.map(menu => (
+
+          <button
+            key={menu}
+            className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-100"
+          >
+            {menu}
+          </button>
+
+        ))}
+
+      </nav>
+    </aside>
+  )
+}
+
+==================================================
+FILE: src/widgets/sidebar/index.ts
+==================================================
+export * from "./SidebarHost"
+
+==================================================
+FILE: src/widgets/workspace/QuickActions.tsx
+==================================================
+const actions = [
+  "New Invoice",
+  "New Product",
+  "New Customer",
+  "Reports",
+]
+
+export function QuickActions() {
+  return (
+    <div className="rounded-xl border bg-white p-6 shadow-sm">
+
+      <h3 className="mb-4 text-lg font-semibold">
+        Quick Actions
+      </h3>
+
+      <div className="grid gap-3">
+
+        {actions.map(action => (
+
+          <button
+            key={action}
+            className="rounded-lg border p-3 text-left hover:bg-gray-50"
+          >
+            {action}
+          </button>
+
+        ))}
+
+      </div>
+
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/WorkspaceHost.tsx
+==================================================
+import { DashboardHeader } from "./DashboardHeader"
+import { StatCard } from "./StatCard"
+import { SalesOverview } from "./SalesOverview"
+import { RecentActivity } from "./RecentActivity"
+import { InventoryStatus } from "./InventoryStatus"
+import { QuickActions } from "./QuickActions"
+
+export function WorkspaceHost() {
+  return (
+    <main className="flex-1 overflow-auto bg-gray-50 p-8">
+
+      <DashboardHeader />
+
+      <div className="mb-8 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+
+        <StatCard
+          title="Revenue"
+          value="Rp125M"
+        />
+
+        <StatCard
+          title="Profit"
+          value="Rp45M"
+        />
+
+        <StatCard
+          title="Orders"
+          value="1,284"
+        />
+
+        <StatCard
+          title="Customers"
+          value="326"
+        />
+
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-3">
+
+        <div className="xl:col-span-2">
+          <SalesOverview />
+        </div>
+
+        <RecentActivity />
+
+        <InventoryStatus />
+
+        <QuickActions />
+
+      </div>
+
+    </main>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/DashboardHeader.tsx
+==================================================
+export function DashboardHeader() {
+  return (
+    <div className="mb-6 flex items-center justify-between">
+      <div>
+        <h1 className="text-3xl font-bold">Dashboard</h1>
+        <p className="text-sm text-gray-500">
+          Welcome back, Administrator
+        </p>
+      </div>
+
+      <button className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+        + New
+      </button>
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/StatCard.tsx
+==================================================
+type Props = {
+  title: string
+  value: string
+}
+
+export function StatCard({ title, value }: Props) {
+  return (
+    <div className="rounded-xl border bg-white p-5 shadow-sm">
+      <p className="text-sm text-gray-500">{title}</p>
+
+      <h2 className="mt-2 text-3xl font-bold">
+        {value}
+      </h2>
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/InventoryStatus.tsx
+==================================================
+export function InventoryStatus() {
+  return (
+    <div className="rounded-xl border bg-white p-6 shadow-sm">
+
+      <h3 className="mb-4 text-lg font-semibold">
+        Inventory Status
+      </h3>
+
+      <div className="space-y-3">
+
+        <div className="flex justify-between">
+          <span>In Stock</span>
+          <span className="font-semibold">1,245</span>
+        </div>
+
+        <div className="flex justify-between">
+          <span>Low Stock</span>
+          <span className="font-semibold text-yellow-600">
+            42
+          </span>
+        </div>
+
+        <div className="flex justify-between">
+          <span>Out of Stock</span>
+          <span className="font-semibold text-red-600">
+            8
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/index.ts
+==================================================
+export * from "./WorkspaceHost"
+export * from "./DashboardHeader"
+export * from "./StatCard"
+export * from "./SalesOverview"
+export * from "./RecentActivity"
+export * from "./InventoryStatus"
+export * from "./QuickActions"
+
+==================================================
+FILE: src/widgets/workspace/RecentActivity.tsx
+==================================================
+const activities = [
+  "Invoice INV-1001 created",
+  "Customer PT ABC added",
+  "Purchase Order approved",
+  "Inventory updated",
+  "Payment received",
+]
+
+export function RecentActivity() {
+  return (
+    <div className="rounded-xl border bg-white p-6 shadow-sm">
+
+      <h3 className="mb-4 text-lg font-semibold">
+        Recent Activity
+      </h3>
+
+      <div className="space-y-3">
+
+        {activities.map(item => (
+
+          <div
+            key={item}
+            className="rounded-lg bg-gray-50 p-3 text-sm"
+          >
+            {item}
+          </div>
+
+        ))}
+
+      </div>
+
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/workspace/SalesOverview.tsx
+==================================================
+export function SalesOverview() {
+  return (
+    <div className="rounded-xl border bg-white p-6 shadow-sm">
+      <h3 className="mb-4 text-lg font-semibold">
+        Sales Overview
+      </h3>
+
+      <div className="flex h-72 items-center justify-center rounded-lg border-2 border-dashed text-gray-400">
+        Chart Coming Soon
+      </div>
+    </div>
+  )
+}
+
+==================================================
+FILE: src/widgets/header/HeaderHost.tsx
+==================================================
+export function HeaderHost() {
+  return (
+    <header className="flex h-16 items-center justify-between border-b bg-white px-6">
+      <div className="flex items-center gap-3">
+        <div className="h-9 w-9 rounded-lg bg-blue-600"></div>
+
+        <div>
+          <h1 className="text-lg font-semibold">
+            ERP Studio
+          </h1>
+
+          <p className="text-xs text-gray-500">
+            Workspace : Default
+          </p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-4">
+
+        <input
+          placeholder="Search..."
+          className="w-72 rounded-lg border px-3 py-2 text-sm"
+        />
+
+        <div className="rounded-lg border px-4 py-2 text-sm">
+          Administrator
+        </div>
+
+      </div>
+    </header>
+  )
+}
+
+==================================================
+FILE: src/widgets/header/header.tsx
+==================================================
+import {
+  Bell,
+  Moon,
+  Search,
+  Settings,
+  UserCircle2,
+} from "lucide-react"
+
+import { WorkspaceSwitcher } from "@/widgets/workspace-switcher/workspace-switcher"
+import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
+
+export function Header() {
+  return (
+    <header className="sticky top-0 z-50 flex h-16 items-center justify-between border-b bg-white px-6">
+
+      <div className="flex items-center gap-6">
+
+        <div className="flex items-center gap-3">
+
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
+            E
+          </div>
+
+          <div>
+            <h1 className="text-base font-semibold">
+              ERP Studio
+            </h1>
+
+            <p className="text-xs text-slate-500">
+              Enterprise Platform
+            </p>
+          </div>
+
+        </div>
+
+        <WorkspaceSwitcher />
+
+      </div>
+
+      <div className="flex items-center gap-3">
+
+        <div className="relative">
+
+          <Search
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            size={16}
+          />
+
+          <Input
+            placeholder="Search..."
+            className="w-80 pl-9"
+          />
+
+        </div>
+
+        <Button
+          variant="ghost"
+          size="icon"
+        >
+          <Bell size={18} />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+        >
+          <Moon size={18} />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+        >
+          <Settings size={18} />
+        </Button>
+
+        <Button
+          variant="outline"
+          className="gap-2"
+        >
+          <UserCircle2 size={18} />
+          Administrator
+        </Button>
+
+      </div>
+
+    </header>
+  )
+}
+==================================================
+FILE: src/widgets/header/index.ts
+==================================================
+export * from "./HeaderHost"

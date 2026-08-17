@@ -1,0 +1,7 @@
+{
+    "id":"workspaceList",
+    "name":"WorkspaceList",
+    "description":"WorkspaceList Workspace",
+    "enabled":true,
+    "default":false
+}

@@ -1,0 +1,70 @@
+
+==================================================
+FILE: src/routes/DashboardRoute/DashboardRoute.route.tsx
+==================================================
+import { createFileRoute } from "@tanstack/react-router"
+
+export const Route =
+    createFileRoute("/DashboardRoute/DashboardRoute")({
+
+        component: DashboardRoutePage
+
+    })
+
+function DashboardRoutePage(){
+
+    return (
+
+        <div>
+
+            DashboardRoute Page
+
+        </div>
+
+    )
+
+}
+
+==================================================
+FILE: src/routes/__root.tsx
+==================================================
+import { Outlet, createRootRoute } from "@tanstack/react-router"
+import { AppShell } from "@/app/layouts/app-shell"
+
+export const Route = createRootRoute({
+  component: () => (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  ),
+})
+==================================================
+FILE: src/routes/inventory/index.tsx
+==================================================
+import { createFileRoute } from '@tanstack/react-router'
+
+export const Route = createFileRoute('/inventory/')({
+  component: RouteComponent,
+})
+
+function RouteComponent() {
+  return <div>Hello "/inventory/"!</div>
+}
+
+==================================================
+FILE: src/routes/dashboard/index.tsx
+==================================================
+import { createFileRoute } from "@tanstack/react-router"
+import { DashboardPage } from "@/modules/dashboard"
+export const Route = createFileRoute("/dashboard/")({
+  component: DashboardPage,
+})
+==================================================
+FILE: src/routes/index.tsx
+==================================================
+import { createFileRoute } from "@tanstack/react-router"
+import { DashboardPage } from "@/modules/dashboard"
+
+export const Route = createFileRoute("/")({
+  component: DashboardPage,
+})

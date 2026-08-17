@@ -1,0 +1,7 @@
+{
+    "id":"defaultWorkspace",
+    "name":"DefaultWorkspace",
+    "description":"DefaultWorkspace Workspace",
+    "enabled":true,
+    "default":false
+}

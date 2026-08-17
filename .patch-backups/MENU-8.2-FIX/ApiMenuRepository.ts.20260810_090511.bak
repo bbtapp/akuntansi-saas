@@ -1,0 +1,126 @@
+import type {
+  Menu,
+  MenuCreateInput,
+  MenuUpdateInput,
+} from "../domain/Menu"
+import type { MenuRepository } from "./MenuRepository"
+
+type ApiResponse<T> = {
+  data?: T
+  message?: string
+}
+
+type LaravelMenu = Menu
+
+function getApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_URL as string | undefined
+
+  return (configured ?? "").replace(/\/$/, "")
+}
+
+function apiUrl(path: string): string {
+  const base = getApiBaseUrl()
+
+  if (!base) {
+    return path
+  }
+
+  return `${base}${path}`
+}
+
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
+  const response = await fetch(apiUrl(path), {
+    ...init,
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  })
+
+  const text = await response.text()
+
+  let payload: ApiResponse<T> | T | null = null
+
+  if (text) {
+    try {
+      payload = JSON.parse(text) as ApiResponse<T> | T
+    } catch {
+      throw new Error(
+        `API returned invalid JSON (${response.status})`,
+      )
+    }
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" &&
+      payload !== null &&
+      "message" in payload
+        ? String(payload.message ?? "")
+        : ""
+
+    throw new Error(
+      message ||
+        `Menu API request failed: ${response.status} ${response.statusText}`,
+    )
+  }
+
+  if (
+    typeof payload === "object" &&
+    payload !== null &&
+    "data" in payload &&
+    payload.data !== undefined
+  ) {
+    return payload.data as T
+  }
+
+  return payload as T
+}
+
+export class ApiMenuRepository implements MenuRepository {
+  async findAll(): Promise<Menu[]> {
+    return request<Menu[]>("/api/menus")
+  }
+
+  async findById(id: string | number): Promise<Menu | null> {
+    try {
+      return await request<Menu>(`/api/menus/${id}`)
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.includes("404")
+      ) {
+        return null
+      }
+
+      throw error
+    }
+  }
+
+  async create(input: MenuCreateInput): Promise<Menu> {
+    return request<Menu>("/api/menus", {
+      method: "POST",
+      body: JSON.stringify(input),
+    })
+  }
+
+  async update(
+    id: string | number,
+    input: MenuUpdateInput,
+  ): Promise<Menu> {
+    return request<Menu>(`/api/menus/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    })
+  }
+
+  async delete(id: string | number): Promise<void> {
+    await request<unknown>(`/api/menus/${id}`, {
+      method: "DELETE",
+    })
+  }
+}

@@ -1,0 +1,7 @@
+{
+    "id":"workspaceCard",
+    "name":"WorkspaceCard",
+    "description":"WorkspaceCard Workspace",
+    "enabled":true,
+    "default":false
+}

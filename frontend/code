@@ -1,0 +1,23 @@
+import type { ModuleMenu } from "./menu.types"
+
+export interface ModuleDefinition {
+  id: string
+
+  name: string
+
+  icon: string
+
+  path: string
+
+  order: number
+
+  enabled?: boolean
+
+  menus: ModuleMenu[]
+
+  permissions?: string[]
+
+  widgets?: string[]
+
+  workspaces?: string[]
+}

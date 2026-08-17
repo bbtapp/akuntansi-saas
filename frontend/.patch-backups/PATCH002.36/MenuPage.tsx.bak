@@ -1,0 +1,343 @@
+import { useEffect, useState } from "react"
+
+import type { Menu } from "../domain/Menu"
+
+import { MenuStore } from "../store"
+
+const store = new MenuStore()
+
+const emptyMenu: Menu = {
+  id: "",
+  title: "",
+  path: "",
+  icon: "",
+  parentId: null,
+  order: 0,
+  enabled: true,
+}
+
+export function MenuPage() {
+
+  const [state, setState] =
+    useState(store.getState())
+
+  const [form, setForm] =
+    useState<Menu>(emptyMenu)
+
+  const [editingId, setEditingId] =
+    useState<string | null>(null)
+
+
+  const [search, setSearch] =
+    useState("")
+
+  const [saving, setSaving] =
+    useState(false)
+
+  async function reload() {
+    await store.load()
+    setState(store.getState())
+  }
+
+  useEffect(() => {
+    void reload()
+  }, [])
+
+
+  const filteredMenus =
+    state.menus.filter(menu => {
+
+      const keyword =
+        search.toLowerCase()
+
+      return (
+        menu.id.toLowerCase().includes(keyword) ||
+        menu.title.toLowerCase().includes(keyword) ||
+        menu.path.toLowerCase().includes(keyword)
+      )
+
+    })
+
+  async function submit() {
+
+    if (
+      form.id.trim() == "" ||
+      form.title.trim() == "" ||
+      form.path.trim() == ""
+    ) {
+      return
+    }
+
+    if (!form.path.startsWith("/")) {
+      setForm({
+        ...form,
+        path: `/${form.path}`,
+      })
+      return
+    }
+
+    try {
+
+      setSaving(true)
+
+      const action =
+        editingId !== null
+          ? store.update(form)
+          : store.create(form)
+
+      await action
+
+      setEditingId(null)
+
+      setForm(emptyMenu)
+
+      await reload()
+
+    } catch (error) {
+
+      console.error(error)
+
+    } finally {
+
+      setSaving(false)
+
+    }
+
+  }
+
+  
+
+
+  function edit(menu: Menu) {
+
+    setEditingId(menu.id)
+
+    setForm(menu)
+
+  }
+
+function cancel() {
+
+  setEditingId(null)
+
+  setForm(emptyMenu)
+
+}
+
+async function remove(id: string) {
+
+    if (
+      !window.confirm(
+        "Delete this menu?"
+      )
+    ) {
+      return
+    }
+
+    try {
+
+      await store.delete(id)
+
+      if (editingId === id) {
+
+        setEditingId(null)
+
+        setForm(emptyMenu)
+
+      }
+
+      await reload()
+
+    } catch (error) {
+
+      console.error(error)
+
+    }
+
+  }
+
+return (
+
+    <section className="mx-auto max-w-7xl space-y-6">
+
+      <header className="flex items-center justify-between">
+
+        <h1 className="text-3xl font-bold">
+          Master Menu
+        </h1>
+
+      </header>
+
+      <div className="rounded border p-4 space-y-3">
+
+        <input
+          className="border p-2 w-full"
+          placeholder="ID"
+          value={form.id}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              id:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="Title"
+          value={form.title}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              title:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="/path"
+          value={form.path}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              path:e.target.value,
+            })
+          }
+        />
+
+        <button
+          className="border px-4 py-2"
+          disabled={saving}
+          onClick={()=>{
+            void submit()
+          }}
+        >
+          {saving
+            ? "Saving..."
+            : editingId === null
+              ? "Save"
+              : "Update"}
+        </button>
+
+        {editingId !== null && (
+          <button
+            className="ml-2 border px-4 py-2"
+            onClick={() => {
+              setEditingId(null)
+              setForm(emptyMenu)
+            }}
+          >
+            Cancel
+          </button>
+        )}
+
+      </div>
+
+      
+      <div className="flex items-center justify-between">
+
+        <input
+          className="border rounded px-3 py-2 w-72"
+          placeholder="Search menu..."
+          value={search}
+          onChange={(e)=>setSearch(e.target.value)}
+        />
+
+        <span className="text-sm text-muted-foreground">
+          Total: {filteredMenus.length}
+        </span>
+
+      </div>
+
+<table className="w-full border">
+
+        <thead className="bg-muted/40">
+
+          <tr>
+
+            <th>ID</th>
+
+            <th>Title</th>
+
+            <th>Path</th>
+
+            <th>Action</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody className="divide-y">
+
+          
+          {filteredMenus.length === 0 ? (
+
+            <tr>
+
+              <td
+                colSpan={4}
+                className="p-8 text-center text-muted-foreground"
+              >
+                No menu found.
+              </td>
+
+            </tr>
+
+          ) : (
+
+{filteredMenus.map(menu=>(
+
+            <tr key={menu.id}>
+
+              <td>{menu.id}</td>
+
+              <td>{menu.title}</td>
+
+              <td>{menu.path}</td>
+
+              <td>
+
+                <button
+                  className="border rounded px-2 py-1 mr-2"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    edit(menu)
+                  }}
+                >
+                  Edit
+                </button>
+
+                <button
+                  className="border rounded px-2 py-1"
+                  disabled={
+                    saving ||
+                    editingId === menu.id
+                  }
+                  onClick={() => {
+                    void remove(menu.id)
+                  }}
+                >
+                  Delete
+                </button>
+
+              </td>
+
+            </tr>
+
+          ))
+
+          )}
+
+        </tbody>
+
+      </table>
+
+    </section>
+
+  )
+
+}

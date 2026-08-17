@@ -1,0 +1,99 @@
+
+==================================================
+FILE: src/pages/settings/index.tsx
+==================================================
+export function SettingsPage() {
+  return (
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold">
+        Settings
+      </h1>
+
+      <p className="text-muted-foreground">
+        Settings Module
+      </p>
+    </div>
+  )
+}
+==================================================
+FILE: src/pages/crm/index.tsx
+==================================================
+
+==================================================
+FILE: src/pages/inventory/index.tsx
+==================================================
+import { ProductTable } from "@/features/inventory/product/components/product-table"
+
+export function InventoryPage() {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">
+          Inventory
+        </h1>
+
+        <p className="text-muted-foreground">
+          Inventory Management
+        </p>
+      </div>
+
+      <ProductTable />
+    </div>
+  )
+}
+==================================================
+FILE: src/pages/dashboard/index.ts
+==================================================
+export { DashboardPage } from "./dashboard-page"
+==================================================
+FILE: src/pages/finance/index.tsx
+==================================================
+
+==================================================
+FILE: src/pages/purchase/index.tsx
+==================================================
+export function PurchasePage() {
+  return (
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold">
+        Purchase
+      </h1>
+
+      <p className="text-muted-foreground">
+        Purchase Module
+      </p>
+    </div>
+  )
+}
+==================================================
+FILE: src/pages/accounting/index.tsx
+==================================================
+export function AccountingPage() {
+  return (
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold">
+        Accounting
+      </h1>
+
+      <p className="text-muted-foreground">
+        Accounting Module
+      </p>
+    </div>
+  )
+}
+==================================================
+FILE: src/pages/sales/index.tsx
+==================================================
+export function SalesPage() {
+  return (
+    <div className="space-y-2">
+      <h1 className="text-3xl font-bold">
+        Sales
+      </h1>
+
+      <p className="text-muted-foreground">
+        Sales Module
+      </p>
+    </div>
+  )
+}

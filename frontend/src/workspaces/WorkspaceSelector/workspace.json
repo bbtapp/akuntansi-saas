@@ -1,0 +1,7 @@
+{
+    "id":"workspaceSelector",
+    "name":"WorkspaceSelector",
+    "description":"WorkspaceSelector Workspace",
+    "enabled":true,
+    "default":false
+}

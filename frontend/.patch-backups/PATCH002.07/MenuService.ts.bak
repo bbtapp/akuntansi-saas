@@ -1,0 +1,24 @@
+import type { Menu } from "../domain/Menu"
+import type { MenuRepository } from "../repositories/MenuRepository"
+
+export class MenuService {
+  constructor(
+    private readonly repository: MenuRepository,
+  ) {}
+
+  list(): Promise<Menu[]> {
+    return this.repository.list()
+  }
+
+  create(menu: Menu) {
+    return this.repository.create(menu)
+  }
+
+  update(menu: Menu) {
+    return this.repository.update(menu)
+  }
+
+  delete(id: string) {
+    return this.repository.delete(id)
+  }
+}

@@ -1,10 +1,38 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
 
-createRoot(document.getElementById('root')!).render(
+import {
+  RouterProvider,
+} from "@tanstack/react-router"
+
+import "./index.css"
+
+import {
+  router,
+} from "@/app/bootstrap/router"
+
+import {
+  PlatformProvider,
+} from "@/shared/platform"
+
+import {
+  WorkspaceProvider,
+} from "@/shared/workspace"
+
+import {
+  ThemeProvider,
+} from "@/shared/theme"
+
+createRoot(
+  document.getElementById("root")!,
+).render(
   <StrictMode>
-    <App />
+    <PlatformProvider>
+      <WorkspaceProvider>
+        <ThemeProvider>
+          <RouterProvider router={router} />
+        </ThemeProvider>
+      </WorkspaceProvider>
+    </PlatformProvider>
   </StrictMode>,
 )

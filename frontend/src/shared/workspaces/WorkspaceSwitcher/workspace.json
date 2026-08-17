@@ -1,0 +1,7 @@
+{
+    "id":"workspaceSwitcher",
+    "name":"WorkspaceSwitcher",
+    "description":"WorkspaceSwitcher Workspace",
+    "enabled":true,
+    "default":false
+}

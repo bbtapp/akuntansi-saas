@@ -1,0 +1,25 @@
+import type { PreviewComponent } from "../../types";
+
+import {
+  getRenderer,
+} from "./registry/component-registry";
+
+interface Props {
+  node: PreviewComponent;
+}
+
+export function RenderNode({
+  node,
+}: Props) {
+
+  const Renderer =
+    getRenderer(node.type)
+    ?? getRenderer("__default__");
+
+  if (!Renderer) {
+    return null;
+  }
+
+  return <Renderer node={node} />;
+
+}

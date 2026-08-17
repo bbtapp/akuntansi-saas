@@ -1,0 +1,31 @@
+import { render } from "@testing-library/react"
+
+import { RouterProvider } from "@tanstack/react-router"
+import { createMemoryHistory } from "@tanstack/react-router"
+
+import { router } from "@/app/bootstrap/router"
+
+import { PlatformProvider } from "@/shared/platform"
+import { WorkspaceProvider } from "@/shared/workspace"
+import { ThemeProvider } from "@/shared/theme"
+
+describe("AppShell", () => {
+  it("renders runtime AppShell", () => {
+
+    router.update({
+      history: createMemoryHistory({
+        initialEntries: ["/"],
+      }),
+    })
+
+    render(
+      <PlatformProvider>
+        <WorkspaceProvider>
+          <ThemeProvider>
+            <RouterProvider router={router} />
+          </ThemeProvider>
+        </WorkspaceProvider>
+      </PlatformProvider>,
+    )
+  })
+})

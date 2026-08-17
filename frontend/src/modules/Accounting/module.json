@@ -1,0 +1,21 @@
+{
+
+    "name":"Accounting",
+
+    "version":"1.0.0",
+
+    "workspace":"default",
+
+    "enabled":true,
+
+    "navigation":{
+
+        "title":"Accounting",
+
+        "icon":"Package",
+
+        "order":100
+
+    }
+
+}

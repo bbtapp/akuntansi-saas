@@ -1,0 +1,56 @@
+{
+    "output":"src/modules/{{NAME}}",
+
+    "files":[
+
+        {
+
+            "template":"module.ts.tpl",
+
+            "output":"module.ts"
+
+        },
+
+        {
+
+            "template":"navigation.ts.tpl",
+
+            "output":"navigation.ts"
+
+        },
+
+        {
+
+            "template":"permission.ts.tpl",
+
+            "output":"permission.ts"
+
+        },
+
+        {
+
+            "template":"workspace.ts.tpl",
+
+            "output":"workspace.ts"
+
+        },
+
+        {
+
+            "template":"route.ts.tpl",
+
+            "output":"route.ts"
+
+        },
+
+        {
+
+            "template":"index.ts.tpl",
+
+            "output":"index.ts"
+
+        }
+
+    ]
+
+}

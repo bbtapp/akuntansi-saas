@@ -1,0 +1,178 @@
+import { useEffect, useState } from "react"
+
+import type { Menu } from "../domain/Menu"
+
+import { MenuStore } from "../store"
+
+const store = new MenuStore()
+
+const emptyMenu: Menu = {
+  id: "",
+  title: "",
+  path: "",
+  icon: "",
+  parentId: null,
+  order: 0,
+  enabled: true,
+}
+
+export function MenuPage() {
+
+  const [state, setState] =
+    useState(store.getState())
+
+  const [form, setForm] =
+    useState<Menu>(emptyMenu)
+
+  async function reload() {
+    await store.load()
+    setState(store.getState())
+  }
+
+  useEffect(() => {
+    void reload()
+  }, [])
+
+  async function submit() {
+
+    if (
+      form.id.trim() === "" ||
+      form.title.trim() === ""
+    ) {
+      return
+    }
+
+    await store.create(form)
+
+    setForm(emptyMenu)
+
+    await reload()
+
+  }
+
+  
+async function remove(id: string) {
+
+    await store.delete(id)
+
+    await reload()
+
+  }
+
+return (
+
+    <section className="space-y-6">
+
+      <header>
+
+        <h1 className="text-3xl font-bold">
+          Master Menu
+        </h1>
+
+      </header>
+
+      <div className="rounded border p-4 space-y-3">
+
+        <input
+          className="border p-2 w-full"
+          placeholder="ID"
+          value={form.id}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              id:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="Title"
+          value={form.title}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              title:e.target.value,
+            })
+          }
+        />
+
+        <input
+          className="border p-2 w-full"
+          placeholder="/path"
+          value={form.path}
+          onChange={(e)=>
+            setForm({
+              ...form,
+              path:e.target.value,
+            })
+          }
+        />
+
+        <button
+          className="border px-4 py-2"
+          onClick={()=>{
+            void submit()
+          }}
+        >
+          Save
+        </button>
+
+      </div>
+
+      <table className="w-full border">
+
+        <thead>
+
+          <tr>
+
+            <th>ID</th>
+
+            <th>Title</th>
+
+            <th>Path</th>
+
+            <th>Action</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          {state.menus.map(menu=>(
+
+            <tr key={menu.id}>
+
+              <td>{menu.id}</td>
+
+              <td>{menu.title}</td>
+
+              <td>{menu.path}</td>
+
+              <td>
+
+                <button
+                  className="border rounded px-2 py-1"
+                  onClick={() => {
+                    void remove(menu.id)
+                  }}
+                >
+                  Delete
+                </button>
+
+              </td>
+
+            </tr>
+
+          ))}
+
+        </tbody>
+
+      </table>
+
+    </section>
+
+  )
+
+}

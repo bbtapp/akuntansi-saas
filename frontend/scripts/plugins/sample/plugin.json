@@ -1,0 +1,8 @@
+{
+    "name":"sample",
+    "version":"1.0.0",
+    "description":"Sample ERP Plugin",
+    "templates":[
+        "module"
+    ]
+}

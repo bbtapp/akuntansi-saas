@@ -1,0 +1,22 @@
+import { render } from "@testing-library/react"
+
+import { createMemoryHistory } from "@tanstack/react-router"
+import { RouterProvider } from "@tanstack/react-router"
+
+import { router } from "@/app/bootstrap/router"
+
+const history = createMemoryHistory({
+  initialEntries: ["/"],
+})
+
+router.update({
+  history,
+})
+
+describe("AppShell", () => {
+  it("renders runtime AppShell", async () => {
+    render(
+      <RouterProvider router={router} />
+    )
+  })
+})

@@ -1,0 +1,21 @@
+{
+
+    "name":"Purchase",
+
+    "version":"1.0.0",
+
+    "workspace":"default",
+
+    "enabled":true,
+
+    "navigation":{
+
+        "title":"Purchase",
+
+        "icon":"Package",
+
+        "order":100
+
+    }
+
+}

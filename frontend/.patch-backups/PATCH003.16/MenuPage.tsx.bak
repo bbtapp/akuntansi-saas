@@ -1,0 +1,2600 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+
+import type { Menu } from "../domain/Menu"
+import { MenuStore } from "../store"
+
+const store = new MenuStore()
+
+const emptyMenu: Menu = {
+  id: "",
+  title: "",
+  path: "",
+  icon: "",
+  parentId: null,
+  order: 0,
+  enabled: true,
+}
+
+
+function buildTree(
+  menus: Menu[],
+  parentId: string | null = null,
+){
+
+  return menus
+    .filter(
+      menu=>menu.parentId===parentId,
+    )
+    .sort(
+      (a,b)=>a.order-b.order,
+    )
+    .map(menu=>({
+
+      ...menu,
+
+      children:buildTree(
+        menus,
+        menu.id,
+      ),
+
+    }))
+
+}
+
+function flattenTree(
+
+  nodes:any[],
+
+  expanded:Set<string>,
+
+  depth=0,
+
+){
+
+  const rows=[]
+
+  for(const node of nodes){
+
+    rows.push({
+
+      ...node,
+
+      depth,
+
+    })
+
+    if(
+
+      expanded.has(node.id)
+
+      &&
+
+      node.children.length
+
+    ){
+
+      rows.push(
+
+        ...flattenTree(
+
+          node.children,
+
+          expanded,
+
+          depth+1,
+
+        )
+
+      )
+
+    }
+
+  }
+
+  return rows
+
+}
+
+
+
+export function MenuPage() {
+
+  const [state, setState] =
+    useState(store.getState())
+
+  const [draftMenu,setDraftMenu]=
+    useState<Menu|null>(null)
+
+
+  const [recentAccess,setRecentAccess]=
+    useState<string[]>([])
+
+  const [quickFilter,setQuickFilter]=
+    useState<"all"|"root"|"parent"|"leaf">("all")
+
+
+  const [activity,setActivity]=
+    useState<string[]>([])
+
+  const [menuVersion,setMenuVersion]=
+    useState(1)
+
+  const [form, setForm] =
+    useState<Menu>(emptyMenu)
+
+  const [editingId, setEditingId] =
+    useState<string | null>(null)
+
+  const [loading, setLoading] =
+    useState(false)
+
+  const [saving, setSaving] =
+    useState(false)
+
+
+  const [density,setDensity]=
+    useState<"comfortable"|"compact">("comfortable")
+
+  const [showDisabled,setShowDisabled]=
+    useState(true)
+
+
+  const [search, setSearch] =
+    useState("")
+
+  const [statusFilter, setStatusFilter] =
+    useState<"all"|"enabled"|"disabled">("all")
+
+  const [page, setPage] =
+    useState(1)
+
+  const [pageSize, setPageSize] =
+    useState(10)
+
+  const [expanded, setExpanded] =
+    useState<Set<string>>(new Set())
+
+
+  const [selectedMenus,setSelectedMenus]=
+    useState<Set<string>>(new Set())
+
+  const [favoriteMenus,setFavoriteMenus]=
+    useState<Set<string>>(new Set())
+
+  const [recentMenu,setRecentMenu]=
+    useState<string | null>(null)
+
+
+
+  const [lastDeleted,setLastDeleted]=
+    useState<Menu[]>([])
+
+
+  const [contextMenu,setContextMenu]=
+    useState<{
+      x:number
+      y:number
+      menu:Menu|null
+    }|null>(null)
+
+  const [inlineRename,setInlineRename]=
+    useState<string|null>(null)
+
+  const [recentEdited,setRecentEdited]=
+    useState<string|null>(null)
+
+
+
+  const [undoStack,setUndoStack]=
+    useState<Menu[][]>([])
+
+  const [redoStack,setRedoStack]=
+    useState<Menu[][]>([])
+
+  const [recycleBin,setRecycleBin]=
+    useState<Menu[]>([])
+
+  const [history,setHistory]=
+    useState<string[]>([])
+
+  const [version,setVersion]=
+    useState(1)
+
+  const [lastAction,setLastAction]=
+    useState("")
+
+
+  const [toast, setToast] =
+    useState<{
+      type:"success"|"error"
+      message:string
+    }|null>(null)
+
+  const inputRef =
+    useRef<HTMLInputElement>(null)
+
+  async function reload() {
+    setLoading(true)
+    await store.load()
+    setState(store.getState())
+    setLoading(false)
+  }
+
+  useEffect(() => {
+    void reload()
+    inputRef.current?.focus()
+  }, [])
+
+
+  const statistics=useMemo(()=>({
+
+    total:state.menus.length,
+
+    enabled:state.menus.filter(
+      m=>m.enabled,
+    ).length,
+
+    disabled:state.menus.filter(
+      m=>!m.enabled,
+    ).length,
+
+    root:state.menus.filter(
+      m=>m.parentId===null,
+    ).length,
+
+    child:state.menus.filter(
+      m=>m.parentId!==null,
+    ).length,
+
+  }),[state])
+
+  const filteredMenus=useMemo(()=>{
+
+    return state.menus.filter(menu=>{
+
+      const status=
+
+        statusFilter==="all"
+
+        ||(
+
+          statusFilter==="enabled"
+
+          ?menu.enabled
+
+          :!menu.enabled
+
+        )
+
+      const keyword=
+
+        menu.title
+        .toLowerCase()
+        .includes(search.toLowerCase())
+
+        ||
+
+        menu.path
+        .toLowerCase()
+        .includes(search.toLowerCase())
+
+        ||
+
+        menu.id
+        .toLowerCase()
+        .includes(search.toLowerCase())
+
+      return status&&keyword
+
+    })
+
+  },[
+    state,
+    search,
+    statusFilter,
+  ])
+
+  async function submit(){
+
+    try{
+
+      setSaving(true)
+
+      if(editingId){
+
+        await store.update(form)
+
+      }else{
+
+        await store.create(form)
+
+      }
+
+      setToast({
+
+        type:"success",
+
+        message:"Menu saved.",
+
+      })
+
+      setForm(emptyMenu)
+
+      setEditingId(null)
+
+      setRecentMenu(form.id)
+
+      await reload()
+
+    }catch{
+
+      setToast({
+
+        type:"error",
+
+        message:"Save failed.",
+
+      })
+
+    }finally{
+
+      setSaving(false)
+
+    }
+
+  }
+
+  function cancelEdit(){
+
+    setEditingId(null)
+
+    setForm(emptyMenu)
+
+  }
+
+
+
+  const treeMenus=useMemo(
+
+    ()=>buildTree(
+      filteredMenus,
+    ),
+
+    [filteredMenus],
+
+  )
+
+  const visibleMenus=useMemo(
+
+    ()=>flattenTree(
+
+      treeMenus,
+
+      expanded,
+
+    ),
+
+    [
+
+      treeMenus,
+
+      expanded,
+
+    ],
+
+  )
+
+
+
+  function toggleExpand(
+
+    id:string,
+
+  ){
+
+    setExpanded(prev=>{
+
+      const next=new Set(prev)
+
+      if(next.has(id)){
+
+        next.delete(id)
+
+      }else{
+
+        next.add(id)
+
+      }
+
+      return next
+
+    })
+
+  }
+
+  function expandAll(){
+
+    setExpanded(
+
+      new Set(
+
+        state.menus.map(
+
+          m=>m.id,
+
+        ),
+
+      ),
+
+    )
+
+  }
+
+  function collapseAll(){
+
+    setExpanded(
+
+      new Set(),
+
+    )
+
+  }
+
+
+
+
+  const parentOptions=useMemo(()=>{
+
+    const result=[]
+
+    function walk(nodes,depth=0){
+
+      for(const node of nodes){
+
+        result.append({
+
+          id:node.id,
+
+          label:("— "*depth)+node.title,
+
+        })
+
+        walk(node.children,depth+1)
+
+      }
+
+    }
+
+    walk(treeMenus)
+
+    return result
+
+  },[treeMenus])
+
+  function hasChildren(id:string){
+
+    return state.menus.some(
+
+      m=>m.parentId===id,
+
+    )
+
+  }
+
+  function childCount(id:string){
+
+    return state.menus.filter(
+
+      m=>m.parentId===id,
+
+    ).length
+
+  }
+
+
+
+  function toggleSelect(id:string){
+
+    setSelectedMenus(prev=>{
+
+      const next=new Set(prev)
+
+      next.has(id)
+      ?next.delete(id)
+      :next.add(id)
+
+      return next
+
+    })
+
+  }
+
+  function selectAll(){
+
+    setSelectedMenus(
+
+      new Set(
+
+        visibleMenus.map(
+
+          m=>m.id,
+
+        ),
+
+      ),
+
+    )
+
+  }
+
+  function clearSelection(){
+
+    setSelectedMenus(
+
+      new Set(),
+
+    )
+
+  }
+
+
+
+  async function bulkEnable(){
+
+    for(const id of selectedMenus){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===id,
+
+        )
+
+      if(menu){
+
+        await store.update({
+
+          ...menu,
+
+          enabled:true,
+
+        })
+
+      }
+
+    }
+
+    setRecentMenu(form.id)
+
+      await reload()
+
+  }
+
+  async function bulkDisable(){
+
+    for(const id of selectedMenus){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===id,
+
+        )
+
+      if(menu){
+
+        await store.update({
+
+          ...menu,
+
+          enabled:false,
+
+        })
+
+      }
+
+    }
+
+    setRecentMenu(form.id)
+
+      await reload()
+
+  }
+
+  async function bulkDelete(){
+
+    const deleted=[]
+
+    for(const id of selectedMenus){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===id,
+
+        )
+
+      if(menu){
+
+        deleted.push(menu)
+
+        await store.delete(id)
+
+      }
+
+    }
+
+    setLastDeleted(deleted)
+
+    clearSelection()
+
+    setRecentMenu(form.id)
+
+      await reload()
+
+  }
+
+
+
+  async function duplicateMenu(
+
+    menu:Menu,
+
+  ){
+
+    await store.create({
+
+      ...menu,
+
+      id:
+
+      menu.id+
+
+      "_copy_"+
+
+      Date.now(),
+
+    })
+
+    setRecentMenu(form.id)
+
+      await reload()
+
+  }
+
+  async function copyPath(
+
+    menu:Menu,
+
+  ){
+
+    await navigator.clipboard.writeText(
+
+      menu.path,
+
+    )
+
+    setToast({
+
+      type:"success",
+
+      message:"Path copied.",
+
+    })
+
+  }
+
+
+
+  function exportJson(){
+
+    const blob=new Blob(
+
+      [
+
+        JSON.stringify(
+
+          state.menus,
+
+          null,
+
+          2,
+
+        ),
+
+      ],
+
+      {
+
+        type:"application/json",
+
+      },
+
+    )
+
+    const url=
+
+      URL.createObjectURL(blob)
+
+    const a=
+
+      document.createElement("a")
+
+    a.href=url
+
+    a.download="menus.json"
+
+    a.click()
+
+    URL.revokeObjectURL(url)
+
+  }
+
+
+
+  function toggleFavorite(id:string){
+
+    setFavoriteMenus(prev=>{
+
+      const next=new Set(prev)
+
+      next.has(id)
+      ?next.delete(id)
+      :next.add(id)
+
+      return next
+
+    })
+
+  }
+
+  function moveUp(menu:Menu){
+
+    if(menu.order<=0)return
+
+    void store.update({
+
+      ...menu,
+
+      order:menu.order-1,
+
+    }).then(reload)
+
+  }
+
+  function moveDown(menu:Menu){
+
+    void store.update({
+
+      ...menu,
+
+      order:menu.order+1,
+
+    }).then(reload)
+
+  }
+
+  function expandLevel(level:number){
+
+    const next=new Set<string>()
+
+    function walk(nodes:any[],depth:number){
+
+      for(const node of nodes){
+
+        if(depth<level){
+
+          next.add(node.id)
+
+        }
+
+        walk(node.children,depth+1)
+
+      }
+
+    }
+
+    walk(treeMenus,0)
+
+    setExpanded(next)
+
+  }
+
+  function collapseLevel(level:number){
+
+    setExpanded(prev=>{
+
+      const next=new Set(prev)
+
+      function walk(nodes:any[],depth:number){
+
+        for(const node of nodes){
+
+          if(depth>=level){
+
+            next.delete(node.id)
+
+          }
+
+          walk(node.children,depth+1)
+
+        }
+
+      }
+
+      walk(treeMenus,0)
+
+      return next
+
+    })
+
+  }
+
+  function isCircularParent(
+
+    menuId:string,
+
+    parentId:string|null,
+
+  ){
+
+    if(parentId===null)return false
+
+    if(parentId==menuId)return true
+
+    const map=new Map(
+
+      state.menus.map(
+
+        m=>[m.id,m.parentId],
+
+      ),
+
+    )
+
+    let current=parentId
+
+    while(current){
+
+      if(current===menuId){
+
+        return true
+
+      }
+
+      current=map.get(current)?? null
+
+    }
+
+    return false
+
+  }
+
+
+
+  function isCircularReference(
+
+    menuId:string,
+
+    parentId:string|null,
+
+  ){
+
+    if(parentId===null){
+
+      return false
+
+    }
+
+    if(parentId===menuId){
+
+      return true
+
+    }
+
+    const lookup=new Map(
+
+      state.menus.map(
+
+        menu=>[
+          menu.id,
+          menu.parentId,
+        ],
+
+      ),
+
+    )
+
+    let current=parentId
+
+    while(current){
+
+      if(current===menuId){
+
+        return true
+
+      }
+
+      current=
+
+        lookup.get(current)
+
+        ?? null
+
+    }
+
+    return false
+
+  }
+
+  function moveUp(menu:Menu){
+
+    void store.update({
+
+      ...menu,
+
+      order:Math.max(
+        0,
+        menu.order-1,
+      ),
+
+    }).then(reload)
+
+  }
+
+  function moveDown(menu:Menu){
+
+    void store.update({
+
+      ...menu,
+
+      order:menu.order+1,
+
+    }).then(reload)
+
+  }
+
+
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-expand",
+
+      JSON.stringify(
+
+        [...expanded],
+
+      ),
+
+    )
+
+  },[expanded])
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-search",
+
+      search,
+
+    )
+
+  },[search])
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-status",
+
+      statusFilter,
+
+    )
+
+  },[statusFilter])
+
+
+
+  function getDescendants(
+
+    id:string,
+
+  ){
+
+    const ids:string[]=[]
+
+    function walk(parent:string){
+
+      for(const menu of state.menus){
+
+        if(menu.parentId===parent){
+
+          ids.push(menu.id)
+
+          walk(menu.id)
+
+        }
+
+      }
+
+    }
+
+    walk(id)
+
+    return ids
+
+  }
+
+  async function deleteRecursive(
+
+    id:string,
+
+  ){
+
+    const ids=[
+
+      id,
+
+      ...getDescendants(id),
+
+    ]
+
+    for(const current of ids.reverse()){
+
+      await store.delete(current)
+
+    }
+
+    await reload()
+
+  }
+
+  async function duplicateMenu(
+
+    menu:Menu,
+
+  ){
+
+    await store.create({
+
+      ...menu,
+
+      id:
+
+      menu.id+
+
+      "_copy_"+
+
+      Date.now(),
+
+      title:
+
+      menu.title+
+
+      " Copy",
+
+    })
+
+    await reload()
+
+  }
+
+  async function copyPath(
+
+    menu:Menu,
+
+  ){
+
+    await navigator.clipboard.writeText(
+
+      menu.path,
+
+    )
+
+    setToast({
+
+      type:"success",
+
+      message:"Path copied.",
+
+    })
+
+  }
+
+  function exportTree(){
+
+    const blob=new Blob(
+
+      [
+
+        JSON.stringify(
+
+          treeMenus,
+
+          null,
+
+          2,
+
+        ),
+
+      ],
+
+      {
+
+        type:"application/json",
+
+      },
+
+    )
+
+    const url=
+
+      URL.createObjectURL(blob)
+
+    const a=
+
+      document.createElement("a")
+
+    a.href=url
+
+    a.download="menu-tree.json"
+
+    a.click()
+
+    URL.revokeObjectURL(url)
+
+  }
+
+
+
+
+  const selectedCount=
+
+    selectedMenus.size
+
+  const favoriteCount=
+
+    favoriteMenus.size
+
+
+
+
+  function expandParents(
+
+    id:string|null,
+
+  ){
+
+    if(id===null)return
+
+    setExpanded(prev=>{
+
+      const next=new Set(prev)
+
+      let current=id
+
+      while(current){
+
+        next.add(current)
+
+        current=
+
+          state.menus.find(
+
+            m=>m.id===current,
+
+          )?.parentId??null
+
+      }
+
+      return next
+
+    })
+
+  }
+
+
+
+
+  function highlightSearch(
+
+    value:string,
+
+  ){
+
+    if(search.trim()===""){
+
+      return value
+
+    }
+
+    return value.replaceAll(
+
+      search,
+
+      "["+search+"]",
+
+    )
+
+  }
+
+
+
+
+
+  function buildMenuPath(id:string){
+
+    const names:string[]=[]
+
+    let current=
+
+      state.menus.find(
+
+        m=>m.id===id,
+
+      )
+
+    while(current){
+
+      names.unshift(current.title)
+
+      current=
+
+        current.parentId
+
+        ?state.menus.find(
+
+          m=>m.id===current.parentId,
+
+        )
+
+        :undefined
+
+    }
+
+    return names.join(" / ")
+
+  }
+
+  async function bulkDuplicate(){
+
+    for(const id of selectedMenus){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===id,
+
+        )
+
+      if(!menu)continue
+
+      await store.create({
+
+        ...menu,
+
+        id:
+
+          menu.id+
+
+          "_copy_"+
+
+          Date.now(),
+
+      })
+
+    }
+
+    await reload()
+
+  }
+
+  function exportSelected(){
+
+    const rows=
+
+      state.menus.filter(
+
+        m=>selectedMenus.has(m.id),
+
+      )
+
+    const blob=new Blob(
+
+      [
+
+        JSON.stringify(
+
+          rows,
+
+          null,
+
+          2,
+
+        ),
+
+      ],
+
+      {
+
+        type:"application/json",
+
+      },
+
+    )
+
+    const url=
+
+      URL.createObjectURL(blob)
+
+    const a=
+
+      document.createElement("a")
+
+    a.href=url
+
+    a.download="selected-menu.json"
+
+    a.click()
+
+    URL.revokeObjectURL(url)
+
+  }
+
+
+
+
+  useEffect(()=>{
+
+    const pageSize=
+
+      Number(
+
+        localStorage.getItem(
+
+          "menu-page-size",
+
+        ),
+
+      )
+
+    if(pageSize){
+
+      setPageSize(pageSize)
+
+    }
+
+  },[])
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-page-size",
+
+      String(pageSize),
+
+    )
+
+  },[pageSize])
+
+
+
+
+  useEffect(()=>{
+
+    function handler(
+
+      e:KeyboardEvent,
+
+    ){
+
+      if(
+
+        e.ctrlKey&&
+
+        e.key==="f"
+
+      ){
+
+        e.preventDefault()
+
+        inputRef.current?.focus()
+
+      }
+
+      if(e.key==="Home"){
+
+        window.scrollTo({
+
+          top:0,
+
+          behavior:"smooth",
+
+        })
+
+      }
+
+      if(e.key==="End"){
+
+        window.scrollTo({
+
+          top:
+
+          document.body.scrollHeight,
+
+          behavior:"smooth",
+
+        })
+
+      }
+
+    }
+
+    window.addEventListener(
+
+      "keydown",
+
+      handler,
+
+    )
+
+    return()=>window.removeEventListener(
+
+      "keydown",
+
+      handler,
+
+    )
+
+  },[])
+
+
+
+  async function softDelete(
+
+    menu:Menu,
+
+  ){
+
+    setRecycleBin(prev=>[
+
+      menu,
+
+      ...prev,
+
+    ])
+
+    setHistory(prev=>[
+
+      "DELETE : "+menu.title,
+
+      ...prev,
+
+    ])
+
+    setLastAction("Delete")
+
+    setVersion(v=>v+1)
+
+    await store.delete(menu.id)
+
+    await reload()
+
+  }
+
+  async function restoreMenu(
+
+    menu:Menu,
+
+  ){
+
+    await store.create(menu)
+
+    setRecycleBin(prev=>
+
+      prev.filter(
+
+        m=>m.id!==menu.id,
+
+      )
+
+    )
+
+    setHistory(prev=>[
+
+      "RESTORE : "+menu.title,
+
+      ...prev,
+
+    ])
+
+    setLastAction("Restore")
+
+    setVersion(v=>v+1)
+
+    await reload()
+
+  }
+
+  function permanentDelete(
+
+    id:string,
+
+  ){
+
+    setRecycleBin(prev=>
+
+      prev.filter(
+
+        m=>m.id!==id,
+
+      )
+
+    )
+
+  }
+
+
+
+
+  async function importTree(
+
+    json:string,
+
+  ){
+
+    const rows:Menu[]=
+
+      JSON.parse(json)
+
+    const used=
+
+      new Set(
+
+        state.menus.map(
+
+          m=>m.id,
+
+        ),
+
+      )
+
+    for(const row of rows){
+
+      let next=row.id
+
+      while(
+
+        used.has(next)
+
+      ){
+
+        next+="_copy"
+
+      }
+
+      await store.create({
+
+        ...row,
+
+        id:next,
+
+      })
+
+      used.add(next)
+
+    }
+
+    setHistory(prev=>[
+
+      "IMPORT TREE",
+
+      ...prev,
+
+    ])
+
+    setVersion(v=>v+1)
+
+    await reload()
+
+  }
+
+
+
+
+  function previewMenu(
+
+    menu:Menu,
+
+  ){
+
+    return [
+
+      menu.title,
+
+      menu.path,
+
+      menu.icon,
+
+      menu.enabled
+
+        ?"Enabled"
+
+        :"Disabled",
+
+    ].join(" • ")
+
+  }
+
+  function parentLabel(
+
+    id:string|null,
+
+  ){
+
+    if(id===null){
+
+      return "-"
+
+    }
+
+  
+  function childrenOf(id:string){
+
+    return state.menus.filter(
+
+      menu=>menu.parentId===id,
+
+    )
+
+  }
+
+  async function recursiveEnable(id:string){
+
+    const menu=
+
+      state.menus.find(
+
+        m=>m.id===id,
+
+      )
+
+    if(menu){
+
+      await store.update({
+
+        ...menu,
+
+        enabled:true,
+
+      })
+    }
+
+    for(const child of childrenOf(id)){
+
+      await recursiveEnable(child.id)
+
+    }
+
+  }
+
+  async function recursiveDisable(id:string){
+
+    const menu=
+
+      state.menus.find(
+
+        m=>m.id===id,
+
+      )
+
+    if(menu){
+
+      await store.update({
+
+        ...menu,
+
+        enabled:false,
+
+      })
+    }
+
+    for(const child of childrenOf(id)){
+
+      await recursiveDisable(child.id)
+
+    }
+
+  }
+
+
+
+
+  useEffect(()=>{
+
+    const saved=
+
+      localStorage.getItem(
+
+        "menu-density",
+
+      )
+
+    if(
+
+      saved==="compact"
+
+      ||
+
+      saved==="comfortable"
+
+    ){
+
+      setDensity(saved)
+
+    }
+
+  },[])
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-density",
+
+      density,
+
+    )
+
+  },[density])
+
+  useEffect(()=>{
+
+    localStorage.setItem(
+
+      "menu-show-disabled",
+
+      String(showDisabled),
+
+    )
+
+  },[showDisabled])
+
+
+
+
+  function sortFavoriteFirst(
+
+    menus:any[],
+
+  ){
+
+    return [...menus].sort(
+
+      (a,b)=>{
+
+        const af=
+
+          favoriteMenus.has(a.id)
+
+        const bf=
+
+          favoriteMenus.has(b.id)
+
+        if(af===bf){
+
+          return a.order-b.order
+
+        }
+
+        return af?-1:1
+
+      }
+
+    )
+
+  }
+
+
+
+
+  function subtreeIds(id:string){
+
+    const ids=[id]
+
+    function walk(parent:string){
+
+      for(const menu of state.menus){
+
+        if(menu.parentId===parent){
+
+          ids.push(menu.id)
+
+          walk(menu.id)
+
+        }
+
+      }
+
+    }
+
+    walk(id)
+
+    return ids
+
+  }
+
+  async function duplicateSubtree(id:string){
+
+    const ids=subtreeIds(id)
+
+    for(const current of ids){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===current,
+
+        )
+
+      if(!menu)continue
+
+      await store.create({
+
+        ...menu,
+
+        id:
+
+          menu.id+
+
+          "_copy_"+
+
+          Date.now(),
+
+      })
+
+    }
+
+    await reload()
+
+  }
+
+  async function moveSubtree(
+
+    id:string,
+
+    parentId:string|null,
+
+  ){
+
+    const menu=
+
+      state.menus.find(
+
+        m=>m.id===id,
+
+      )
+
+    if(!menu)return
+
+    await store.update({
+
+      ...menu,
+
+      parentId,
+
+    })
+
+    await reload()
+
+  }
+
+
+
+
+  function expandBranch(id:string){
+
+    setExpanded(prev=>{
+
+      const next=new Set(prev)
+
+      let current=id
+
+      while(current){
+
+        next.add(current)
+
+        current=
+
+          state.menus.find(
+
+            m=>m.id===current,
+
+          )?.parentId??null
+
+      }
+
+      return next
+
+    })
+
+  }
+
+  function collapseSibling(
+
+    parentId:string|null,
+
+  ){
+
+    const next=new Set(expanded)
+
+    for(const menu of state.menus){
+
+      if(menu.parentId===parentId){
+
+        next.delete(menu.id)
+
+      }
+
+    }
+
+    setExpanded(next)
+
+  }
+
+
+
+
+  function exportCsv(){
+
+    const rows=[
+
+      "id,title,path,parent",
+
+    ]
+
+    for(const menu of state.menus){
+
+      rows.push(
+
+        [
+
+          menu.id,
+
+          menu.title,
+
+          menu.path,
+
+          menu.parentId??"",
+
+        ].join(",")
+
+      )
+
+    }
+
+    const blob=new Blob(
+
+      [
+
+        rows.join("\n"),
+
+      ],
+
+      {
+
+        type:"text/csv",
+
+      },
+
+    )
+
+    const url=
+
+      URL.createObjectURL(blob)
+
+    const a=
+
+      document.createElement("a")
+
+    a.href=url
+
+    a.download="menu.csv"
+
+    a.click()
+
+    URL.revokeObjectURL(url)
+
+  }
+
+  function printTree(){
+
+    window.print()
+
+  }
+
+
+
+
+  const treeSummary=useMemo(()=>{
+
+    let maxDepth=0
+
+    function walk(nodes:any[],depth=0){
+
+      maxDepth=Math.max(
+
+        maxDepth,
+
+        depth,
+
+      )
+
+      for(const node of nodes){
+
+        walk(
+
+          node.children,
+
+          depth+1,
+
+        )
+
+      }
+
+    }
+
+    walk(treeMenus)
+
+    return{
+
+      visible:visibleMenus.length,
+
+      total:state.menus.length,
+
+      maxDepth,
+
+    }
+
+  },[treeMenus,visibleMenus,state])
+
+
+
+
+  function saveDraft(){
+
+    setDraftMenu(form)
+
+    localStorage.setItem(
+
+      "menu-draft",
+
+      JSON.stringify(form),
+
+    )
+
+  }
+
+  function restoreDraft(){
+
+    const raw=
+
+      localStorage.getItem(
+
+        "menu-draft",
+
+      )
+
+    if(!raw)return
+
+    setForm(
+
+      JSON.parse(raw),
+
+    )
+
+  }
+
+
+
+
+  async function renameSubtree(
+
+    id:string,
+
+    prefix:string,
+
+  ){
+
+    const ids=subtreeIds(id)
+
+    for(const current of ids){
+
+      const menu=
+
+        state.menus.find(
+
+          m=>m.id===current,
+
+        )
+
+      if(!menu)continue
+
+      await store.update({
+
+        ...menu,
+
+        title:
+
+          prefix+
+
+          menu.title,
+
+      })
+
+    }
+
+    setMenuVersion(
+
+      v=>v+1,
+
+    )
+
+    await reload()
+
+  }
+
+
+
+
+  async function restoreSubtree(){
+
+    for(const menu of recycleBin){
+
+      await store.create(menu)
+
+    }
+
+    setRecycleBin([])
+
+    setActivity(prev=>[
+
+      "Restore subtree",
+
+      ...prev,
+
+    ])
+
+    await reload()
+
+  }
+
+
+
+
+  const quickActionItems=[
+
+    "Create",
+
+    "Duplicate",
+
+    "Move",
+
+    "Delete",
+
+    "Export",
+
+    "Import",
+
+    "Expand",
+
+    "Collapse",
+
+  ]
+
+
+
+
+  function trackRecentAccess(id:string){
+
+    setRecentAccess(prev=>{
+
+      const next=[
+        id,
+        ...prev.filter(
+          item=>item!==id,
+        ),
+      ]
+
+      return next.slice(0,10)
+
+    })
+
+  }
+
+  function pinFavorite(id:string){
+
+    toggleFavorite(id)
+
+    trackRecentAccess(id)
+
+  }
+
+
+
+
+  function breadcrumbPath(id:string){
+
+    const result:string[]=[]
+
+    let current=
+
+      state.menus.find(
+        m=>m.id===id,
+      )
+
+    while(current){
+
+      result.unshift(current.title)
+
+      current=current.parentId
+        ?state.menus.find(
+            m=>m.id===current.parentId,
+          )
+        :undefined
+
+    }
+
+    return result.join(" / ")
+
+  }
+
+
+
+
+  function highlightHtml(value:string){
+
+    if(!search.trim()){
+
+      return value
+
+    }
+
+    const escaped=
+
+      search.replace(
+
+        /[-/\\^$*+?.()|[\]{}]/g,
+
+        "\\$&",
+
+      )
+
+    return value.replace(
+
+      new RegExp(
+
+        "("+escaped+")",
+
+        "ig",
+
+      ),
+
+      "<mark>$1</mark>",
+
+    )
+
+  }
+
+
+
+
+  const filteredTreeMenus=
+
+    visibleMenus.filter(menu=>{
+
+      switch(quickFilter){
+
+        case "root":
+
+          return menu.parentId===null
+
+        case "parent":
+
+          return state.menus.some(
+
+            m=>m.parentId===menu.id,
+
+          )
+
+        case "leaf":
+
+          return !state.menus.some(
+
+            m=>m.parentId===menu.id,
+
+          )
+
+        default:
+
+          return true
+
+      }
+
+    })
+
+
+
+
+  async function normalizeOrder(){
+
+    const sorted=[
+
+      ...state.menus,
+
+    ].sort(
+
+      (a,b)=>{
+
+        if(a.parentId==b.parentId){
+
+          return a.order-b.order
+
+        }
+
+        return String(a.parentId)
+
+          .localeCompare(
+
+            String(b.parentId),
+
+          )
+
+      }
+
+    )
+
+    let order=1
+
+    for(const menu of sorted){
+
+      await store.update({
+
+        ...menu,
+
+        order:order++,
+
+      })
+
+    }
+
+    await reload()
+
+  }
+
+  function orphanMenus(){
+
+    return state.menus.filter(menu=>
+
+      menu.parentId!==null &&
+
+      !state.menus.some(
+
+        parent=>parent.id===menu.parentId,
+
+      )
+
+    )
+
+  }
+
+  function deepestLevel(){
+
+    let level=0
+
+    for(const row of visibleMenus){
+
+      level=Math.max(
+
+        level,
+
+        row.depth??0,
+
+      )
+
+    }
+
+    return level
+
+  }
+
+
+
+
+  function canMoveMenu(
+
+    menuId:string,
+
+    parentId:string|null,
+
+  ){
+
+    if(parentId===null){
+
+      return true
+
+    }
+
+    if(menuId===parentId){
+
+      return false
+
+    }
+
+    const descendants=
+
+      subtreeIds(menuId)
+
+    return !descendants.includes(parentId)
+
+  }
+
+
+
+
+  const treeIntegrity={
+
+    total:state.menus.length,
+
+    roots:state.menus.filter(
+
+      menu=>menu.parentId===null,
+
+    ).length,
+
+    orphan:orphanMenus().length,
+
+    deepest:deepestLevel(),
+
+  }
+
+
+
+  return (
+
+      state.menus.find(
+
+        m=>m.id===id,
+
+      )?.title
+
+      ?? "-"
+
+    )
+
+  }
+
+
+
+  return (
+    <section
+data-menu-page="true"
+className="mx-auto max-w-7xl space-y-6">
+
+      <header className="flex items-center justify-between">
+
+        <div>
+
+          <h1 className="text-3xl font-bold">
+            Menu Management
+          </h1>
+
+          <p className="text-muted-foreground">
+            ERP Menu Manager
+          </p>
+
+        </div>
+
+      </header>
+
+
+      <div className="flex flex-wrap gap-2">
+
+        <button
+          className="rounded border px-3 py-2"
+          onClick={expandAll}
+        >
+          Expand All
+        </button>
+
+        <button
+          className="rounded border px-3 py-2"
+          onClick={collapseAll}
+        >
+          Collapse All
+        </button>
+
+      </div>
+
+
+
+
+      <div className="grid grid-cols-5 gap-4">
+
+        <div className="rounded border p-3">
+          <div className="text-xs">Total</div>
+          <div className="text-2xl font-bold">
+            {statistics.total}
+          </div>
+        </div>
+
+        <div className="rounded border p-3">
+          <div className="text-xs">Root</div>
+          <div className="text-2xl font-bold">
+            {statistics.root}
+          </div>
+        </div>
+
+        <div className="rounded border p-3">
+          <div className="text-xs">Sub</div>
+          <div className="text-2xl font-bold">
+            {statistics.child}
+          </div>
+        </div>
+
+        <div className="rounded border p-3">
+          <div className="text-xs text-green-600">
+            Enabled
+          </div>
+          <div className="text-2xl font-bold">
+            {statistics.enabled}
+          </div>
+        </div>
+
+        <div className="rounded border p-3">
+          <div className="text-xs text-red-600">
+            Disabled
+          </div>
+          <div className="text-2xl font-bold">
+            {statistics.disabled}
+          </div>
+        </div>
+
+      </div>
+
+
+
+    
+
+{toast&&(
+
+<div
+className={
+toast.type==="success"
+?
+"fixed bottom-4 right-4 rounded bg-green-600 px-4 py-2 text-white"
+:
+"fixed bottom-4 right-4 rounded bg-red-600 px-4 py-2 text-white"
+}
+>
+
+{toast.message}
+
+</div>
+
+)}
+
+</section>
+
+  )
+
+}

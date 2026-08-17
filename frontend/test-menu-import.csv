@@ -1,0 +1,3 @@
+code,title,path,parent,order,enabled
+import-test,Import Test,/import-test,,20,true
+import-child,Import Child,/import-child,import-test,0,true

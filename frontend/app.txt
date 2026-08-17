@@ -1,0 +1,74 @@
+
+==================================================
+FILE: src/app/router/router.tsx
+==================================================
+
+==================================================
+FILE: src/app/router/routes.tsx
+==================================================
+
+==================================================
+FILE: src/app/router/index.tsx
+==================================================
+
+==================================================
+FILE: src/app/router/index.ts
+==================================================
+
+==================================================
+FILE: src/app/App.tsx
+==================================================
+import { WorkbenchHost } from "@/widgets/workbench"
+
+export default function App() {
+  return <WorkbenchHost />
+}
+
+==================================================
+FILE: src/app/layouts/app-shell.tsx
+==================================================
+import type { ReactNode } from "react"
+
+import { Header } from "@/widgets/header/header"
+import { Sidebar } from "@/widgets/sidebar/sidebar"
+import { StatusBarHost } from "@/widgets/statusbar"
+
+type AppShellProps = {
+  children: ReactNode
+}
+
+export function AppShell({ children }: AppShellProps) {
+  return (
+    <div className="flex h-screen overflow-hidden bg-slate-100">
+      <Sidebar />
+
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <Header />
+
+        <main className="flex-1 overflow-auto p-6">
+          <div className="mx-auto w-full max-w-7xl">
+            {children}
+          </div>
+        </main>
+
+        <StatusBarHost />
+      </div>
+    </div>
+  )
+}
+==================================================
+FILE: src/app/bootstrap/router.ts
+==================================================
+import { createRouter } from "@tanstack/react-router"
+
+import { routeTree } from "@/routeTree.gen"
+
+export const router = createRouter({
+  routeTree,
+})
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router
+  }
+}
